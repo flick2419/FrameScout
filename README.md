@@ -27,6 +27,8 @@ Select **Open photo or video**, choose a file and press **Start detection**. For
 
 The default [YOLO26n](https://docs.ultralytics.com/models/yolo26/) weights download on first use and cover 80 common COCO categories. Try the larger s or m models for more detail. Small, distant and overlapping people may be missed or counted twice. The object total describes the current frame. For movement counts choose **Count left / right** or **Count up / down**, adjust the line position and enable **People only** for pedestrian traffic. A return trip counts again. Track IDs are temporary. Use only trusted model files.
 
+For crowd photos, click **Use crowd photo settings** before starting. This uses YOLO26s at 640 pixels, confidence 0.25 and people only. On a local 71-image crowd subset, the mean absolute count error fell from 5.38 to 3.78 people per photo compared with YOLO26n. Both models tended to undercount. See the [evaluation report](docs/evaluation.md) for the dataset, settings and limits.
+
 ## Command line
 
 Run the following examples with the virtual environment active, or replace python with the environment's Python executable.

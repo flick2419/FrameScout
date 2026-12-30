@@ -123,6 +123,9 @@ class Viewer:
             fill="x"
         )
         pick(self.model, "Load checkpoint")
+        preset = ttk.Button(side, text="Use crowd photo settings", command=self.crowd)
+        preset.pack(fill="x", pady=(4, 0))
+        self.controls.append((preset, "normal"))
         section("DEVICE   /   INPUT SIZE")
         pair = tk.Frame(side, bg=PANEL)
         pair.pack(fill="x")
@@ -256,6 +259,18 @@ class Viewer:
             self.status.config(text="Closing stream and saving results…")
         else:
             self.root.destroy()
+
+    def crowd(self):
+        self.mode.set("Detect")
+        self.line_settings.pack_forget()
+        self.model.set("yolo26s.pt")
+        self.conf.set(0.25)
+        self.size.set("640")
+        self.people.set(True)
+        self.status.config(
+            text="Crowd preset   /   People only, YOLO26s, 640 px. Check dense groups manually.",
+            fg=SUB,
+        )
 
     def browse(self, var):
         value = filedialog.askopenfilename()
