@@ -56,6 +56,16 @@ Use a CUDA-enabled [PyTorch wheel](https://pytorch.org/get-started/previous-vers
 
 If the check prints True, select CUDA 0 or pass --device 0. Reduce batch size first if training exhausts video memory.
 
+### Measure prediction time
+
+After the first model download, benchmark the same image and checkpoint on each available device. Use --devices cpu on computers without CUDA.
+
+~~~powershell
+python benchmark.py crowd.jpg --devices cpu 0 --repeats 12 --warmup 3
+~~~
+
+The command reports median and p95 time for the prediction call, excluding file decoding, model loading, drawing and recording. A single image cannot establish sustained video throughput.
+
 ## Train and evaluate
 
 1. Run the example below to test the pipeline on the downloadable COCO8 sample. A single epoch is a setup check.

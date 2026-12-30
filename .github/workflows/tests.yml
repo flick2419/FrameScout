@@ -32,3 +32,17 @@ jobs:
       - run: arduino-cli core install arduino:mbed_nano@4.6.0
       - run: arduino-cli lib install Arduino_OV767X@0.0.2
       - run: arduino-cli compile --fqbn arduino:mbed_nano:nano33ble firmware/NanoCam
+  inference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FRAMESCOUT_INTEGRATION: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+      - run: python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install -r requirements.txt pytest
+      - run: python -m pytest -q tests/test_integration.py

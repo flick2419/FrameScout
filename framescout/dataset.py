@@ -100,7 +100,7 @@ def audit(config, workers=4):
             "images": len(files),
             "boxes": sum(counts.values()),
             "backgrounds": empty,
-            "classes": {name: counts[i] for i, name in names.items()},
+            "classes": {name: counts[i] for i, name in sorted(names.items())},
         }
     return {"schema": 1, "fingerprint": fingerprint.hexdigest(), **report}
 
