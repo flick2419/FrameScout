@@ -1,6 +1,17 @@
 # FrameScout
 
-Detect objects in a photo, step up to video, then connect a webcam or an Arduino camera. The desktop viewer runs inference on your computer and shows a count for each frame. A separate editor lets you correct training labels.
+[![Tests](https://github.com/flick2419/FrameScout/actions/workflows/tests.yml/badge.svg)](https://github.com/flick2419/FrameScout/actions/workflows/tests.yml)
+
+Detect objects, follow tracks and count directional crossings on a local computer. Use the Windows desktop viewer or run the same inference pipeline from a terminal.
+
+| Task | Source | Result |
+| --- | --- | --- |
+| Detect | Photo, file, webcam, stream or Nano | Bounding boxes, confidence and class counts |
+| Track IDs | Video or live input | ByteTrack IDs for the current session |
+| Count | Video or live input | Left and right or up and down crossing events |
+| Review and train | Local YOLO dataset | Editable labels, dataset audit and model comparison |
+
+[Architecture and event semantics](docs/engineering.md) · [Training and evaluation](#train-and-evaluate) · [Arduino setup](#arduino-nano-33-ble-sense-rev2)
 
 ## Start on Windows
 
@@ -14,7 +25,7 @@ python -m venv .venv
 
 Select **Open photo or video**, choose a file and press **Start detection**. For a webcam, type 0 in the source box. You can also enter a local network camera's RTSP or HTTP stream URL. Adjust confidence before starting a run. Choose **People only** for crowd counting. The viewer lists the six most frequent classes and the total number of detections.
 
-The default [YOLO26n](https://docs.ultralytics.com/models/yolo26/) weights download on first use and cover 80 common COCO categories. Try the larger s or m models for more detail. Small, distant and overlapping people may be missed or counted twice. Counts are per frame and do not track unique visitors. Use only trusted model files.
+The default [YOLO26n](https://docs.ultralytics.com/models/yolo26/) weights download on first use and cover 80 common COCO categories. Try the larger s or m models for more detail. Small, distant and overlapping people may be missed or counted twice. The object total describes the current frame. For movement counts choose **Count left / right** or **Count up / down**, adjust the line position and enable **People only** for pedestrian traffic. A return trip counts again. Track IDs are temporary. Use only trusted model files.
 
 ## Command line
 
@@ -22,14 +33,28 @@ Run the following examples with the virtual environment active, or replace pytho
 
 ~~~powershell
 python detect.py crowd.jpg --people --size 960 --save
-python detect.py street.mp4 --headless --save
+python detect.py street.mp4 --headless --save --track
+python detect.py entrance.mp4 --people --line vertical --position 0.45 --save
 python detect.py 0 --conf 0.35
 python detect.py nano:COM15 --size 320
 ~~~
 
 Press Q or Escape during video, or any key after viewing a photo. Use --limit 100 for a bounded run. Use --device cpu for CPU or --device 0 with a CUDA-enabled PyTorch installation. For a live feed, start with the nano model at size 320.
 
+CLI frame summaries are JSON. Saved runs include a summary.json with completion status, processing time, dropped frames and movement totals. Use **Open saved run** after a desktop session.
+
 Saving is opt-in. Each run creates its own folder under outputs with a JPEG or silent MP4 and detections.jsonl. Each JSON line contains the frame number, counts and detections with label, confidence and pixel coordinates [left, top, right, bottom]. Live recordings use nominal source FPS, so playback time can differ from elapsed time.
+
+## NVIDIA setup
+
+Use a CUDA-enabled [PyTorch wheel](https://pytorch.org/get-started/previous-versions/) compatible with your GPU driver. The following commands target Windows Python 3.13 and the CUDA 13.0 build. Skip this step for CPU use.
+
+~~~powershell
+.\.venv\Scripts\python -m pip install torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cu130
+.\.venv\Scripts\python -c "import torch; print(torch.cuda.is_available())"
+~~~
+
+If the check prints True, select CUDA 0 or pass --device 0. Reduce batch size first if training exhausts video memory.
 
 ## Train and evaluate
 
@@ -50,9 +75,20 @@ names: [person, bicycle, car]
 python train.py
 python review.py local/data.yaml --split train
 python review.py local/data.yaml --split val
-python train.py --data local/data.yaml --epochs 30 --batch 4 --size 640
+python -m framescout.dataset local/data.yaml --output local/audit.json
+python train.py --data local/data.yaml --audit --epochs 30 --batch 4 --size 640
 python detect.py crowd.jpg --model runs/train/weights/best.pt
 ~~~
+
+The strict audit expects the folder layout above and an absolute dataset path. It decodes each image, checks label bounds and class IDs, detects exact decoded duplicates, and fingerprints both splits. Use an empty text file for a background image. The audit cannot determine whether an annotation is correct. Training writes experiment.json beside the trainer's arguments and metrics. Resume an interrupted run with python train.py --resume runs/train/weights/last.pt.
+
+Compare local checkpoints with matching classes on the same validation set. Substitute your actual checkpoint paths.
+
+~~~powershell
+python compare.py --data local/data.yaml --baseline yolo26n.pt --candidate runs/train/weights/best.pt --device cpu
+~~~
+
+The JSON report in runs/comparison-* recommends review only when mAP50–95 increases and recall falls by at most one percentage point. This is a project default. Inspect minority classes, latency and real camera footage before deploying a candidate. The comparison never overwrites weights.
 
 Training starts from pretrained weights. For random initialization pass --model yolo26n.yaml and plan for a much larger dataset. The training class list defines what the resulting detector can recognize. Repeated runs use distinct directories, so check the printed weights path. See [Ultralytics training](https://docs.ultralytics.com/modes/train/).
 
@@ -79,7 +115,7 @@ The computer requests each frame with the byte F over USB serial. The board repl
 ## Development
 
 ~~~powershell
-python -m pip install pytest ruff
+python -m pip install pytest ruff==0.17.8
 python -m pytest -q
 ruff check .
 ~~~

@@ -1,0 +1,10 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+
+[tool.ruff]
+target-version = "py311"
+extend-exclude = ["local", "runs", "outputs", "datasets"]
+
+[tool.ruff.lint]
+select = ["F", "E4", "E7", "E9", "I", "B", "BLE", "RUF"]
