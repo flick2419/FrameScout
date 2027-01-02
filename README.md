@@ -11,7 +11,15 @@ Detect objects, follow tracks and count directional crossings on a local compute
 | Count | Video or live input | Left and right or up and down crossing events |
 | Review and train | Local YOLO dataset | Editable labels, dataset audit and model comparison |
 
-[Architecture and event semantics](docs/engineering.md) · [Training and evaluation](#train-and-evaluate) · [Arduino setup](#arduino-nano-33-ble-sense-rev2)
+[Project roadmap and agent guide](AGENTS.md) · [Architecture and event semantics](docs/engineering.md) · [Training and evaluation](#train-and-evaluate) · [Arduino setup](#arduino-nano-33-ble-sense-rev2)
+
+## Windows desktop preview
+
+[Build and run the desktop app](apps/desktop/README.md) with **FrameScout-Desktop.cmd**. Choose **Photo**, **Video** or **Live**. The React and Rust app uses the Python engine for CPU or NVIDIA CUDA inference, ByteTrack IDs, line crossings and optional local video recording. The original **FrameScout.cmd** still launches the Tk viewer, including its experimental Nano support.
+
+Choose **[Live → Dual view](apps/desktop/README.md#dual-view)** to monitor two sources side by side. Each feed has its own settings, counters, stop control and optional recording. Use two Nano simulators to try this without hardware or run the [desktop stability trial](apps/desktop/README.md#stability-trial).
+
+Choose **[Saved runs](apps/desktop/README.md#saved-runs)** to search local recording folders by class, model, status or run ID. Filter by source and date, inspect peak counts and crossing events, preview recorded photos and locate files in Explorer.
 
 ## Start on Windows
 
@@ -104,7 +112,17 @@ The JSON report in runs/comparison-* recommends review only when mAP50–95 incr
 
 Training starts from pretrained weights. For random initialization pass --model yolo26n.yaml and plan for a much larger dataset. The training class list defines what the resulting detector can recognize. Repeated runs use distinct directories, so check the printed weights path. See [Ultralytics training](https://docs.ultralytics.com/modes/train/).
 
+## Nano simulator
+
+Use **Live → Nano simulator → Street scene → Start simulator** in the [desktop preview](apps/desktop/README.md#nano-simulator). This exercises the NanoCam packet decoder, local model and tracker without opening a camera or serial port. Try color bars or inject a timeout, partial frame or disconnect after ten frames. Simulation uses an existing photo and does not establish physical camera performance.
+
+~~~powershell
+.\.venv\Scripts\python detect.py nano-sim --headless --device cpu --size 320 --track --limit 10
+~~~
+
 ## Arduino Nano 33 BLE Sense Rev2
+
+**Physical connection deferred** · [Follow hardware validation in issue #1](https://github.com/flick2419/FrameScout/issues/1). The steps below apply to physical hardware only. Confirm the board and camera first. Obtain explicit approval before replacing firmware.
 
 This experimental adapter assumes a separate OV7670 camera wired according to the [Arduino_OV767X example](https://github.com/arduino-libraries/Arduino_OV767X/blob/master/examples/CameraCaptureRawBytes/CameraCaptureRawBytes.ino). Confirm the module and wiring before use. The sketch compiled with Arduino Mbed OS Nano Boards 4.6.0 and Arduino_OV767X 0.0.2. The library reports an architecture warning. Physical camera capture still needs verification.
 

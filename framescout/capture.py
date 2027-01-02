@@ -6,10 +6,15 @@ from pathlib import Path
 from threading import Condition, Event, Thread
 
 import cv2
-import numpy as np
+
+from .nano import FPS, nano_frame
+from .nano_sim import SimulatedNano, scenario_for
 
 
 def source_kind(source):
+    if source == "nano-sim" or source.startswith("nano-sim:"):
+        scenario_for(source)
+        return "nano_sim"
     if source.startswith("nano:"):
         if not source[5:].strip():
             raise ValueError("Specify a serial port after nano:")
@@ -28,25 +33,16 @@ def source_kind(source):
     raise ValueError("Choose an existing file, camera number, stream URL or nano:PORT")
 
 
-def nano_frame(port):
-    port.write(b"F")
-    header = port.readline().strip()
-    if header == b"ERR":
-        raise RuntimeError(
-            "Camera initialization failed. Check wiring and restart the board."
-        )
-    if header != b"RGB565":
-        raise RuntimeError("No NanoCam header. Check firmware and serial port.")
-    data = port.read(160 * 120 * 2)
-    if len(data) != 38400:
-        raise RuntimeError("Incomplete camera frame. Reconnect the board.")
-    pixels = np.frombuffer(data, dtype=">u2").reshape(120, 160)
-    bgr = np.stack((pixels & 31, (pixels >> 5) & 63, pixels >> 11), axis=-1)
-    return (bgr * 255 // [31, 63, 31]).astype(np.uint8)
+class CaptureError(RuntimeError):
+    """Video decoding or live capture failed."""
 
 
 def frames(source):
     kind = source_kind(source)
+    if kind == "nano_sim":
+        with closing(SimulatedNano(source)) as port:
+            while True:
+                yield nano_frame(port), FPS, False
     if kind == "nano":
         from serial import Serial
 
@@ -54,7 +50,7 @@ def frames(source):
             time.sleep(1.5)
             port.reset_input_buffer()
             while True:
-                yield nano_frame(port), 5, False
+                yield nano_frame(port), FPS, False
     if kind == "photo":
         frame = cv2.imread(source)
         if frame is None:
@@ -81,10 +77,10 @@ def frames(source):
             ok, frame = cap.read()
             if not ok:
                 if not seen or kind != "video":
-                    raise RuntimeError("No camera or video frame. Check the source.")
+                    raise CaptureError("No camera or video frame. Check the source.")
                 expected = cap.get(cv2.CAP_PROP_FRAME_COUNT)
                 if expected > seen + 1:
-                    raise RuntimeError(f"Video ended early after {seen} frames")
+                    raise CaptureError(f"Video ended early after {seen} frames")
                 return
             seen += 1
             yield frame, fps if 0 < fps <= 240 else 25, False
@@ -100,6 +96,7 @@ class Latest:
         self.lock = Condition()
         self.closed = Event()
         self.pending = None
+        self.pending_at = self.captured_at = 0.0
         self.error = None
         self.done = False
         self.dropped = 0
@@ -115,6 +112,7 @@ class Latest:
                         if self.pending is not None:
                             self.dropped += 1
                         self.pending = packet
+                        self.pending_at = time.monotonic()
                         self.lock.notify()
         except Exception as exc:  # noqa: BLE001 - propagate capture errors to consumer
             self.error = exc
@@ -136,6 +134,7 @@ class Latest:
                         self.lock.wait(timeout=0.1)
                         continue
                     packet, self.pending = self.pending, None
+                    self.captured_at = self.pending_at
                 yield packet
         finally:
             self.closed.set()

@@ -26,7 +26,9 @@ def detect(*args, **kwargs):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("source", help="File, camera index, stream URL or nano:PORT")
+    p.add_argument(
+        "source", help="File, camera index, stream URL, nano-sim or nano:PORT"
+    )
     p.add_argument("--model", default="yolo26n.pt")
     p.add_argument("--conf", type=float, default=0.25)
     p.add_argument("--size", type=int, default=640)

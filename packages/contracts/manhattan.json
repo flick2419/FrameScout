@@ -1,0 +1,159 @@
+{
+  "photo": "manhattan.jpg",
+  "sha256": "caded545ef966f50ec3062424d98741fa50fb69cd46f354c6c04fe137407e0e5",
+  "model": "yolo26n",
+  "weights_sha256": "9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef",
+  "confidence": 0.25,
+  "device": "cpu",
+  "size": 640,
+  "counts": {
+    "car": 7,
+    "person": 2,
+    "traffic light": 4
+  },
+  "objects": [
+    {
+      "label": "car",
+      "confidence": 0.9216,
+      "xyxy": [
+        20.7,
+        603.2,
+        370.6,
+        851.1
+      ],
+      "track_id": null
+    },
+    {
+      "label": "car",
+      "confidence": 0.8921,
+      "xyxy": [
+        351.8,
+        615.3,
+        907.2,
+        853.0
+      ],
+      "track_id": null
+    },
+    {
+      "label": "car",
+      "confidence": 0.8251,
+      "xyxy": [
+        1070.6,
+        572.7,
+        1278.8,
+        727.8
+      ],
+      "track_id": null
+    },
+    {
+      "label": "car",
+      "confidence": 0.7453,
+      "xyxy": [
+        233.4,
+        559.3,
+        496.8,
+        704.0
+      ],
+      "track_id": null
+    },
+    {
+      "label": "person",
+      "confidence": 0.6725,
+      "xyxy": [
+        945.2,
+        579.3,
+        1000.5,
+        678.1
+      ],
+      "track_id": null
+    },
+    {
+      "label": "car",
+      "confidence": 0.5759,
+      "xyxy": [
+        723.5,
+        605.9,
+        950.0,
+        853.0
+      ],
+      "track_id": null
+    },
+    {
+      "label": "car",
+      "confidence": 0.494,
+      "xyxy": [
+        1000.0,
+        581.0,
+        1116.0,
+        680.5
+      ],
+      "track_id": null
+    },
+    {
+      "label": "traffic light",
+      "confidence": 0.4243,
+      "xyxy": [
+        42.8,
+        445.0,
+        65.4,
+        500.2
+      ],
+      "track_id": null
+    },
+    {
+      "label": "traffic light",
+      "confidence": 0.3928,
+      "xyxy": [
+        919.0,
+        323.6,
+        957.4,
+        381.5
+      ],
+      "track_id": null
+    },
+    {
+      "label": "car",
+      "confidence": 0.332,
+      "xyxy": [
+        497.2,
+        579.2,
+        578.6,
+        625.3
+      ],
+      "track_id": null
+    },
+    {
+      "label": "traffic light",
+      "confidence": 0.312,
+      "xyxy": [
+        249.2,
+        223.2,
+        291.2,
+        294.9
+      ],
+      "track_id": null
+    },
+    {
+      "label": "person",
+      "confidence": 0.3102,
+      "xyxy": [
+        937.1,
+        569.4,
+        959.1,
+        621.7
+      ],
+      "track_id": null
+    },
+    {
+      "label": "traffic light",
+      "confidence": 0.2821,
+      "xyxy": [
+        215.5,
+        221.2,
+        250.7,
+        294.3
+      ],
+      "track_id": null
+    }
+  ]
+}

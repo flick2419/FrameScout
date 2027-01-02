@@ -1,0 +1,385 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FrameScout desktop protocol v2",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 2
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+        },
+        "session_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+        },
+        "command": {
+          "const": "start"
+        },
+        "source_id": {
+          "const": "selected"
+        },
+        "model_id": {
+          "enum": [
+            "yolo26n",
+            "yolo26s"
+          ]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 0.95
+        },
+        "people": {
+          "type": "boolean"
+        },
+        "device": {
+          "enum": [
+            "cpu",
+            "cuda",
+            "auto"
+          ]
+        },
+        "size": {
+          "enum": [
+            320,
+            480,
+            640,
+            960,
+            1280
+          ]
+        },
+        "mode": {
+          "enum": [
+            "detect",
+            "track",
+            "horizontal",
+            "vertical"
+          ]
+        },
+        "position": {
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 0.95
+        },
+        "save": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "v",
+        "request_id",
+        "session_id",
+        "command",
+        "source_id",
+        "model_id",
+        "confidence",
+        "people",
+        "device",
+        "size",
+        "mode",
+        "position",
+        "save"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 2
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+        },
+        "session_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+        },
+        "command": {
+          "const": "stop"
+        }
+      },
+      "required": [
+        "v",
+        "request_id",
+        "session_id",
+        "command"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 2
+        },
+        "seq": {
+          "const": 1
+        },
+        "session_id": {
+          "const": ""
+        },
+        "event": {
+          "const": "hello"
+        },
+        "devices": {
+          "const": [
+            "cpu",
+            "cuda"
+          ]
+        },
+        "models": {
+          "const": [
+            "yolo26n",
+            "yolo26s"
+          ]
+        }
+      },
+      "required": [
+        "v",
+        "seq",
+        "session_id",
+        "event",
+        "devices",
+        "models"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 2
+        },
+        "session_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "event": {
+          "const": "ready"
+        }
+      },
+      "required": [
+        "v",
+        "session_id",
+        "seq",
+        "event"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 2
+        },
+        "session_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "event": {
+          "const": "frame"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "objects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "confidence": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "xyxy": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "minItems": 4,
+                "maxItems": 4
+              },
+              "track_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              }
+            },
+            "required": [
+              "label",
+              "confidence",
+              "xyxy",
+              "track_id"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 1000
+        },
+        "processing_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "frame": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "device": {
+          "enum": [
+            "cpu",
+            "cuda",
+            "cuda:0"
+          ]
+        },
+        "dropped": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "age_ms": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "crossings": {
+          "type": "object",
+          "propertyNames": {
+            "enum": [
+              "left",
+              "right",
+              "up",
+              "down"
+            ]
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "run_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9]{8}-[0-9]{6}-[0-9]{6}$"
+        },
+        "preview_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4194304
+        }
+      },
+      "required": [
+        "v",
+        "session_id",
+        "seq",
+        "event",
+        "width",
+        "height",
+        "objects",
+        "processing_ms",
+        "frame",
+        "device",
+        "dropped",
+        "age_ms",
+        "crossings",
+        "run_id",
+        "preview_bytes"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 2
+        },
+        "session_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{0,64}$"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "event": {
+          "const": "error"
+        },
+        "code": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "v",
+        "session_id",
+        "seq",
+        "event",
+        "code"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 2
+        },
+        "session_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{0,64}$"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "event": {
+          "const": "finished"
+        },
+        "status": {
+          "enum": [
+            "completed",
+            "stopped",
+            "failed"
+          ]
+        }
+      },
+      "required": [
+        "v",
+        "session_id",
+        "seq",
+        "event",
+        "status"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "description": "A frame JSON line is followed by exactly preview_bytes of binary JPEG. Photos use zero bytes."
+}

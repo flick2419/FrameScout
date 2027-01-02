@@ -178,3 +178,22 @@ def test_no_outputs_by_default(video, tmp_path):
 def test_invalid_settings(video, options):
     with pytest.raises(ValueError):
         next(run(video, detector=Detector(), **options))
+
+
+def test_parallel_recordings_claim_distinct_timestamp_folders(tmp_path):
+    from framescout.recording import Recorder
+
+    with Recorder({}, tmp_path) as first:
+        concurrent = Recorder({}, tmp_path)
+        concurrent.folder = first.folder
+        with concurrent as second:
+            assert first.folder != second.folder
+            assert first.log.name != second.log.name
+            assert len(second.folder.name) == 22
+            second.cancelled = True
+    assert (
+        json.loads((first.folder / "summary.json").read_text())["status"] == "completed"
+    )
+    assert (
+        json.loads((second.folder / "summary.json").read_text())["status"] == "stopped"
+    )

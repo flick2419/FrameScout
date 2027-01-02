@@ -12,6 +12,7 @@ import numpy as np
 
 from .analytics import Crossings
 from .capture import Latest, frames, source_kind
+from .nano_sim import scenario_for
 from .recording import Recorder
 
 
@@ -20,6 +21,9 @@ class Packet:
     view: np.ndarray
     record: dict
     folder: Path | None
+    source_frame: np.ndarray | None = None
+    captured_at: float | None = None
+    device: str | None = None
 
 
 def objects_from(result):
@@ -80,6 +84,7 @@ def run(
     position=0.5,
     stop=None,
     detector=None,
+    feed=None,
 ):
     kind = source_kind(source)
     if not 0 < conf <= 1 or size < 32 or size % 32:
@@ -111,6 +116,10 @@ def run(
         "line": line,
         "position": position,
     }
+    if feed in ("A", "B"):
+        config["feed"] = feed
+    if kind == "nano_sim":
+        config["simulation"] = scenario_for(source)
     raw = frames(source)
     latest = Latest(raw) if kind in {"webcam", "network"} else None
     stream = latest.packets(stop) if latest else raw
@@ -120,6 +129,9 @@ def run(
         for number, (frame, fps, _still) in enumerate(stream, 1):
             if stop.is_set():
                 break
+            captured_at = latest.captured_at if latest else None
+            if kind == "nano_sim":
+                captured_at = time.monotonic()
             start = time.perf_counter()
             result = infer(
                 frame,
@@ -147,8 +159,27 @@ def run(
                 "processing_ms": round(1000 * (time.perf_counter() - start), 2),
             }
             if recorder:
+                if kind == "nano_sim":
+                    cv2.rectangle(view, (0, 108), (64, 119), (20, 20, 20), -1)
+                    cv2.putText(
+                        view,
+                        "SIMULATED",
+                        (2, 117),
+                        cv2.FONT_HERSHEY_SIMPLEX,
+                        0.32,
+                        (135, 232, 84),
+                        1,
+                        cv2.LINE_AA,
+                    )
                 recorder.append(view, fps, record)
-            yield Packet(view, record, recorder.folder if recorder else None)
+            yield Packet(
+                view,
+                record,
+                recorder.folder if recorder else None,
+                frame,
+                captured_at,
+                str(getattr(getattr(detector, "predictor", None), "device", device)),
+            )
             if stop.is_set():
                 break
         if stop.is_set() and recorder:

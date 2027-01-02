@@ -2,7 +2,8 @@
 
 import json
 import time
-from datetime import datetime
+from contextlib import suppress
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import cv2
@@ -21,12 +22,33 @@ class Recorder:
         self.elapsed_ms = 0
 
     def __enter__(self):
-        self.folder.mkdir(parents=True)
+        # Concurrent workers can see the same wall-clock tick. Claim a fresh
+        # timestamp atomically without sharing or truncating an existing run.
+        original = self.folder
+        for offset in range(100):
+            try:
+                self.folder.mkdir(parents=True)
+                break
+            except FileExistsError:
+                stamp = datetime.strptime(original.name, "%Y%m%d-%H%M%S-%f")
+                self.folder = original.with_name(
+                    (stamp + timedelta(microseconds=offset + 1)).strftime(
+                        "%Y%m%d-%H%M%S-%f"
+                    )
+                )
+        else:
+            raise FileExistsError("Could not reserve a recording folder")
+
         self.log = (self.folder / "detections.jsonl").open(
             "x", encoding="utf-8", buffering=1
         )
-        self.started = time.monotonic()
-        self.summary("running")
+        # __exit__ is not called if opening the recording fails.
+        try:
+            self.started = time.monotonic()
+            self.summary("running")
+        except BaseException:
+            self.log.close()
+            raise
         return self
 
     def summary(self, status):
@@ -44,8 +66,14 @@ class Recorder:
             "dropped": self.last.get("dropped", 0),
         }
         tmp = self.folder / "summary.tmp"
-        tmp.write_text(json.dumps(document, indent=2), encoding="utf8")
-        tmp.replace(self.folder / "summary.json")
+        try:
+            tmp.write_text(json.dumps(document, indent=2), encoding="utf8")
+            tmp.replace(self.folder / "summary.json")
+        except OSError:
+            # Keep the previous atomic summary and the recoverable JSONL prefix.
+            with suppress(OSError):
+                tmp.unlink(missing_ok=True)
+            raise
 
     def append(self, view, fps, record):
         if not fps:
@@ -73,10 +101,12 @@ class Recorder:
 
     def __exit__(self, kind, *_):
         try:
-            if self.writer is not None:
-                self.writer.release()
-        finally:
-            self.log.close()
+            with self.log:
+                if self.writer is not None:
+                    self.writer.release()
+        except Exception:
+            self.summary("failed")
+            raise
         status = (
             "stopped"
             if self.cancelled or kind in (GeneratorExit, KeyboardInterrupt)
